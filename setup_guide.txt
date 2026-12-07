@@ -1,0 +1,120 @@
+============================================================
+ 분리배출·대형폐기물 에이전트 - 실행 환경 설치 목록
+ (LangGraph + RAG + Function Calling / 로컬 LLM: Ollama)
+============================================================
+
+[0] 한 줄 요약
+  - Python 패키지 설치 (pip)  +  Ollama 설치  +  Ollama 모델 받기
+  - 외부 API 키는 필요 없음 (Gemini 키 사용 안 함)
+
+
+------------------------------------------------------------
+[1] 프로젝트 폴더에 반드시 있어야 하는 파일
+------------------------------------------------------------
+  app.py                                  메인 (LangGraph + bind_tools 에이전트)
+  rag.py                                  환경부 PDF RAG (search_recycling_guidelines)
+  tools.py                                수수료/무상수거/인치환산 도구
+  requirements.txt                        아래 [2]의 내용
+  .env                                    아래 [4] 참고 (없어도 실행은 됨)
+  전국대형폐기물수거수수료정보표준데이터_천안통합.csv      (tools.py가 읽음)
+  [별표 1] 분리수거대상 재활용가능자원의 품목 및 분리배출요령(재활용가능자원의 분리수거 등에 관한 지침).pdf
+                                          (rag.py가 읽음, 파일명 바꾸면 안 됨)
+  faiss_recycling_index/  (폴더)          한 번 실행하면 자동 생성됨.
+                                          다른 PC로 옮길 때 같이 복사하면 첫 실행이 빨라짐
+
+  ※ 파일은 전부 같은 폴더에 두고, 그 폴더에서 실행할 것
+  ※ tools.py 는 @tool 데코레이터가 convert_inch_to_cm 에도 붙어 있는 최신본 사용
+
+
+------------------------------------------------------------
+[2] Python 패키지 (requirements.txt 에 아래를 그대로 저장)
+------------------------------------------------------------
+pandas
+pdfplumber
+langchain-core
+langchain-community
+langchain-huggingface
+sentence-transformers
+faiss-cpu
+langgraph
+langchain-ollama
+gradio
+python-dotenv
+
+  설치:   pip install -r requirements.txt
+
+  [기존 requirements.txt 와 달라진 점]
+  + langchain-ollama   (추가) 로컬 LLM 연결
+  + python-dotenv      (추가) .env 읽기
+  - pypdf              (삭제 가능) 코드에서 안 씀. pdfplumber 만 사용
+  - langchain-google-genai 는 필요 없음 (Gemini 안 씀)
+
+
+------------------------------------------------------------
+[3] Ollama (로컬 LLM 실행 프로그램) - pip 가 아니라 별도 설치
+------------------------------------------------------------
+  1) https://ollama.com 에서 Windows 설치 파일 받아서 설치
+  2) PowerShell 에서 모델 받기 (PC 사양에 맞게 하나 선택)
+
+       ollama pull qwen2.5:7b      <- 권장 (도구 호출 정확도 좋음, 약 5GB)
+       ollama pull qwen2.5:3b      <- 사양 낮은 PC용 (가볍지만 도구 인자를 빼먹을 수 있음)
+
+  3) 받은 모델 확인:   ollama list
+     (목록에 나온 이름과 .env 의 OLLAMA_MODEL 이 똑같아야 함)
+
+  ※ EXAONE 3.5 는 Ollama 에서 도구 호출(bind_tools)을 지원하는지 확인 전.
+     쓰려면 먼저  ollama show exaone3.5:7.8b  로 Capabilities 에 tools 가 있는지 볼 것.
+     없으면 오류가 나므로 발표용은 qwen2.5 계열 권장.
+
+
+------------------------------------------------------------
+[4] .env 파일 (선택, app.py 와 같은 폴더)
+------------------------------------------------------------
+  OLLAMA_MODEL=qwen2.5:7b
+
+  - 없으면 기본값 qwen2.5:7b 로 동작
+  - 사양 낮은 PC 에서는 OLLAMA_MODEL=qwen2.5:3b 로 변경
+  - (선택) OLLAMA_NUM_CTX=8192  기본값이라 안 써도 됨
+  - 파일 이름은 정확히 ".env" (메모장으로 만들면 .env.txt 로 저장되니 주의)
+  - API 키는 넣을 필요 없음. GitHub 에 올린다면 .gitignore 에 .env 추가
+
+
+------------------------------------------------------------
+[5] 실행 방법
+------------------------------------------------------------
+  1) Ollama 가 켜져 있는지 확인 (설치하면 보통 자동 실행, 작업표시줄 트레이 아이콘)
+  2) 프로젝트 폴더에서:     py app.py
+  3) 브라우저에서 http://127.0.0.1:7861/ (터미널에 뜨는 주소) 접속
+
+  정상 동작 확인:
+  - 터미널에  [분류 로그] ...  다음에  [에이전트] 도구 호출: [...]  이 찍히면 OK
+  - 채팅 답변 맨 아래에  "호출한 도구: ..."  가 표시되면 function calling 동작 중
+
+
+------------------------------------------------------------
+[6] 첫 실행 시 주의
+------------------------------------------------------------
+  - 한국어 임베딩 모델(jhgan/ko-sroberta-multitask)을 인터넷에서 자동 다운로드함
+    (처음 한 번만, 인터넷 필요)
+  - faiss_recycling_index 폴더가 없으면 PDF 를 파싱해서 새로 만듦 (시간 걸림)
+  - 모델이 없다는 오류( model 'xxx' not found (404) )가 나면
+    -> ollama pull <모델명> 을 안 한 것. [3] 참고
+
+
+------------------------------------------------------------
+[7] 자주 나는 오류
+------------------------------------------------------------
+  model 'qwen2.5:7b' not found (404)
+      -> ollama pull qwen2.5:7b  또는 .env 의 OLLAMA_MODEL 을 ollama list 에 있는 이름으로 변경
+
+  Connection refused / 연결할 수 없음
+      -> Ollama 가 꺼져 있음. Ollama 앱 실행 후 다시 시도
+
+  ModuleNotFoundError: No module named 'xxx'
+      -> pip install -r requirements.txt 다시 실행
+
+  FileNotFoundError: 근거 PDF 파일을 찾을 수 없습니다
+      -> 환경부 PDF 파일이 app.py 와 같은 폴더에 없거나 파일명이 다름
+
+  FileNotFoundError ... 전국대형폐기물수거수수료정보표준데이터_천안통합.csv
+      -> CSV 파일이 같은 폴더에 없음

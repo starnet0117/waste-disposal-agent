@@ -1,0 +1,10 @@
+pandas
+pdfplumber
+pypdf
+langchain-core
+langchain-community
+langchain-huggingface
+sentence-transformers
+faiss-cpu
+langgraph
+gradio
