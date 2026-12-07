@@ -33,3 +33,20 @@
    ```bash
    ollama pull qwen2.5:7b
    # 저사양 PC 환경인 경우: ollama pull qwen2.5:3b
+② 파이썬 가상환경 및 패키지 설치
+저장소 파일을 로컬 폴더에 다운로드한 뒤, 해당 폴더 경로의 터미널에서 아래 명령어를 실행합니다.
+
+Bash
+pip install -r requirements.txt
+③ 환경변수(.env) 설정 (선택)
+프로젝트 루트 폴더에 .env 파일을 생성하면 모델 및 컨텍스트 크기를 PC 사양에 맞게 전환할 수 있습니다. (미생성 시 기본값 qwen2.5:7b로 동작)
+
+코드 스니펫
+OLLAMA_MODEL=qwen2.5:7b
+OLLAMA_NUM_CTX=8192
+④ 애플리케이션 실행
+Bash
+python app.py
+첫 실행 시 rag.py가 환경부 PDF를 파싱하여 로컬 벡터 인덱스(faiss_recycling_index)를 자동 생성합니다.
+
+터미널에 출력되는 로컬 주소(http://127.0.0.1:7860)로 접속하여 채팅 및 하단 예시 버튼 6종을 테스트할 수 있습니다.
